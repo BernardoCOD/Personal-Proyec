@@ -42,7 +42,7 @@ async function Contenido({ searchParams }: { searchParams: PageProps<'/oauth/con
     <div className="tarjeta space-y-4">
       <div className="text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icons/icon.svg" alt="" width={56} height={56} className="mx-auto mb-2" />
+        <img src="/icons/icon-192.png" alt="" width={64} height={64} className="mx-auto mb-2" />
         <h1 className="text-xl font-bold">Conectar con Nutri</h1>
         <p className="mt-1 text-suave"><b className="text-texto">{cliente}</b> quiere usar tu cuenta de Nutri{data.user?.email ? <> ({data.user.email})</> : null}.</p>
       </div>
