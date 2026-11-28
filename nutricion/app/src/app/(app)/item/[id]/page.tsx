@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
+import { NOMBRE_FUENTE } from '@/componentes/nutricion'
 import { NOMBRE_COMIDA } from '@/componentes/ui'
 import { datosRegistrados } from '@/lib/datos'
 import { fechaEnZona, fechaLarga, horaEnZona } from '@/lib/fechas'
@@ -28,7 +29,7 @@ async function Contenido({ params }: { params: PageProps<'/item/[id]'>['params']
 
   const alimento = item.alimento_id
     ? (await supabase.from('alimentos')
-        .select('calorias, proteina_g, carbohidratos_g, grasa_g, fibra_g, porciones(nombre, gramos)')
+        .select('fuente, calorias, proteina_g, carbohidratos_g, grasa_g, fibra_g, porciones(nombre, gramos)')
         .eq('id', item.alimento_id).maybeSingle()).data
     : null
   const comida = item.comidas as unknown as { tipo: string; fecha_hora: string }
@@ -46,6 +47,7 @@ async function Contenido({ params }: { params: PageProps<'/item/[id]'>['params']
       <FormEditarItem
         id={item.id}
         volver={`/?fecha=${fecha}`}
+        fuente={alimento ? NOMBRE_FUENTE[alimento.fuente as string] ?? null : 'Registrado a mano (valores estimados)'}
         cantidad={Number(item.cantidad)}
         unidad={item.unidad}
         actual={{

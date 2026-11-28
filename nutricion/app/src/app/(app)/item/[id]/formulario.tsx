@@ -1,14 +1,17 @@
 'use client'
 
 import { useActionState, useState } from 'react'
+import { TablaNutricion, type ColumnaNutricion } from '@/componentes/nutricion'
 import { fmt } from '@/componentes/ui'
 import { aGramos, macrosDeGramos, UNIDADES_FIJAS, type Porcion, type ValoresPor100g } from '@/lib/unidades'
 import { actualizarItem, eliminarItem, type EstadoRegistro } from '../../acciones'
 
 type Valores = ValoresPor100g & { gramos: number }
 
-export function FormEditarItem({ id, cantidad, unidad, actual, catalogo, volver }: {
+export function FormEditarItem({ id, cantidad, unidad, actual, catalogo, volver, fuente }: {
   id: string
+  /** De dónde vienen los valores (CENAN, USDA...), para mostrarlo. */
+  fuente: string | null
   volver: string
   cantidad: number
   unidad: string
@@ -40,6 +43,22 @@ export function FormEditarItem({ id, cantidad, unidad, actual, catalogo, volver 
     : null
   // Si la unidad guardada ya no existe en la lista, se muestra igual para no perderla.
   if (unidades && !unidades.some((x) => x.valor === u)) unidades.unshift({ valor: u, nombre: u })
+
+  // Tabla nutricional: lo que se registra, 1 unidad (si no es g/ml) y 100 g.
+  const escalar = (v: ValoresPor100g, gramosOrigen: number, gramos: number): ValoresPor100g => {
+    const f = gramosOrigen > 0 ? gramos / gramosOrigen : 0
+    return { calorias: v.calorias * f, proteina_g: v.proteina_g * f, carbohidratos_g: v.carbohidratos_g * f, grasa_g: v.grasa_g * f, fibra_g: v.fibra_g * f }
+  }
+  const por100 = catalogo ?? escalar(actual, actual.gramos, 100)
+  const gramosUnidad = catalogo ? aGramos(1, u, catalogo.porciones) : actual.gramos / cantidad
+  const columnas: ColumnaNutricion[] = []
+  // Nombre corto de la unidad: "unidad (panadería)" -> "unidad".
+  const corta = u.replace(/\s*\(.*\)\s*/, '').trim() || u
+  if (vista) columnas.push({ titulo: 'Registrado', detalle: `${fmt(vista.gramos)} g`, valores: vista, destacada: true })
+  if (gramosUnidad && !['g', 'ml'].includes(u) && n !== 1) {
+    columnas.push({ titulo: `1 ${corta}`, detalle: `${fmt(gramosUnidad)} g`, valores: escalar(por100, 100, gramosUnidad) })
+  }
+  columnas.push({ titulo: '100 g', valores: por100 })
 
   return (
     <div className="space-y-4">
@@ -83,6 +102,8 @@ export function FormEditarItem({ id, cantidad, unidad, actual, catalogo, volver 
         {estado.error && <p role="alert" className="text-sm text-peligro">{estado.error}</p>}
         <button className="boton w-full" disabled={guardando || !vista}>{guardando ? 'Guardando…' : 'Guardar cambios'}</button>
       </form>
+
+      <TablaNutricion columnas={columnas} fuente={fuente} />
 
       <form action={eliminarItem}>
         <input type="hidden" name="id" value={id} />
