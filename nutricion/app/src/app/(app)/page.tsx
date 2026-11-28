@@ -173,6 +173,11 @@ async function Panel({ searchParams }: { searchParams: PageProps<'/'>['searchPar
                           <p className="text-xs text-suave">
                             {fmt(Number(i.cantidad), 2)} {i.unidad}{i.unidad !== 'g' && ` (${fmt(Number(i.gramos))} g)`}
                           </p>
+                          <p className="mt-0.5 flex gap-2.5 text-xs text-suave tabular-nums">
+                            <span><b className="text-proteina">P</b> {fmt(Number(i.proteina_g), 1)} g</span>
+                            <span><b className="text-carbos">C</b> {fmt(Number(i.carbohidratos_g), 1)} g</span>
+                            <span><b className="text-grasas">G</b> {fmt(Number(i.grasa_g), 1)} g</span>
+                          </p>
                         </div>
                         <span className="tabular-nums">{fmt(Number(i.calorias))} kcal</span>
                       </Link>
