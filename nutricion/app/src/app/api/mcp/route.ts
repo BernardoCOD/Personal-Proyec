@@ -29,7 +29,7 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--
 main{max-width:420px;background:var(--s);border:1px solid var(--b);border-radius:16px;padding:20px}
 h1{font-size:1.2rem;margin:.5rem 0}p,li{color:var(--m);line-height:1.45}code{background:var(--f);padding:2px 6px;border-radius:6px;word-break:break-all;color:var(--t)}
 a.b{display:block;text-align:center;background:var(--a);color:#fff;text-decoration:none;font-weight:600;border-radius:12px;padding:10px;margin-top:14px}</style></head>
-<body><main><img src="/icons/icon-192.png" width="48" height="48" alt="">
+<body><main><img src="/icons/nutri-v2-192.png" width="48" height="48" alt="">
 <h1>Esta dirección es para conectar Claude</h1>
 <p>No es una página para abrir en el navegador: es el <b>conector</b> que Claude usa para registrar tus comidas en Nutri. Por eso aquí no se ve nada más.</p>
 <p>Para conectarlo, en Claude ve a <b>Configuración → Conectores → Agregar conector personalizado</b> y pega:</p>

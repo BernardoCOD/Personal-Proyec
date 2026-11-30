@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: 'Mi registro de comidas, macros, peso y actividad física.',
   applicationName: 'Nutri',
   appleWebApp: { capable: true, title: 'Nutri', statusBarStyle: 'default' },
-  icons: { icon: '/icons/favicon-64.png', apple: '/icons/apple-touch-icon.png' },
+  icons: { icon: '/icons/nutri-v2-favicon-64.png', apple: '/icons/nutri-v2-apple-180.png' },
 }
 
 export const viewport: Viewport = {
