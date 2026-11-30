@@ -164,6 +164,36 @@ do $$ begin
   assert not found, 'Beto no puede borrar el archivo de Ana';
 end $$;
 
+-- Hábitos y personaje: cada uno solo lo suyo.
+reset role;
+insert into public.jugadores (usuario_id, nivel, xp) values ('11111111-1111-1111-1111-111111111111', 3, 40);
+insert into public.habitos (id, usuario_id, nombre, tipo, atributo) values ('aaaaaaaa-1111-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Ordenar la cama', 'diario', 'disciplina');
+insert into public.habito_registros (habito_id, usuario_id, fecha) values ('aaaaaaaa-1111-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', '2026-11-29');
+set role authenticated;
+do $$ begin perform set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false); end $$;
+do $$ begin
+  assert (select count(*) from public.jugadores) = 0, 'Beto no ve el personaje de Ana';
+  assert (select count(*) from public.habitos) = 0, 'Beto no ve los hábitos de Ana';
+  assert (select count(*) from public.habito_registros) = 0, 'Beto no ve los checks de Ana';
+end $$;
+do $$ begin
+  insert into public.habito_registros (habito_id, fecha) values ('aaaaaaaa-1111-0000-0000-000000000001', '2026-11-30');
+  raise exception 'Beto no debe marcar hábitos de Ana';
+exception when foreign_key_violation then null;
+end $$;
+insert into public.habitos (nombre, tipo, meta_semanal, atributo) values ('Gym', 'semanal', 5, 'fuerza');
+do $$ begin
+  insert into public.habitos (nombre, tipo, atributo) values ('Gym sin meta', 'semanal', 'fuerza');
+  raise exception 'un hábito semanal necesita meta';
+exception when check_violation then null;
+end $$;
+do $$ begin
+  insert into public.habito_registros (habito_id, fecha) select id, '2026-11-30' from public.habitos where nombre = 'Gym';
+  insert into public.habito_registros (habito_id, fecha) select id, '2026-11-30' from public.habitos where nombre = 'Gym';
+  raise exception 'un solo check por hábito y día';
+exception when unique_violation then null;
+end $$;
+
 -- Beto no puede editar ni borrar datos de Ana.
 do $$ begin
   update public.perfiles set nombre = 'hackeado' where id = '11111111-1111-1111-1111-111111111111';

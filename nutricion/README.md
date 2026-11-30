@@ -164,6 +164,17 @@ Desde el celular, en la app de Claude puedes usar el **modo de voz** o mandar un
 - **Progreso:** comparación de esta semana con la anterior, barras de 8 semanas, calendario, peso y últimos días.
 - **Fotos de progreso:** se guardan en el bucket **privado** `fotos-progreso` de Supabase Storage, dentro de la carpeta del usuario. Solo él puede verlas, subirlas o borrarlas (RLS), y se muestran con enlaces temporales de 1 hora. Antes de subirse se reducen a 1600 px y se les quitan los datos ocultos (GPS). Se pueden comparar lado a lado o con un deslizador, y la app sugiere una foto nueva cada 4 semanas. Claude puede verlas con `ver_fotos_progreso`, solo si el usuario se lo pide.
 
+## Hábitos (juego)
+
+La pestaña **Hábitos** convierte las rutinas en un juego, con diseño propio de Nutri:
+
+- **Tipos:** diarios (check y racha 🔥), semanales (meta X/7 con contador) y pendientes (una sola vez). Hora opcional.
+- **XP y niveles:** fácil +10, normal +20, difícil +30. El nivel *n* pide 100 + 50·(n−1) XP.
+- **Atributos:** Disciplina, Enfoque, Fuerza, Energía y Mente. Cada check suma 1 punto, y cada 10 puntos el atributo sube de nivel.
+- **❤️ Vida:** −10 por cada diario sin cumplir o meta semanal no alcanzada, y +2 por cada check. Al llegar a 0 pierdes la mitad de la XP del nivel y la vida se recarga. Las fallas se revisan al abrir la sección, una sola vez por día y hasta 14 días atrás. Pausar un hábito evita perder vida.
+- **Avatar** en pixel art (24×24) armado por capas, con accesorios y colores que se desbloquean por nivel y un marco según el nivel (bronce, plata, oro y leyenda).
+- Reglas en `app/src/lib/juego.ts` (con pruebas). Tablas `jugadores`, `habitos` y `habito_registros` con RLS (migración `20261130000000`).
+
 ## Próximo paso: Fase 5
 
 > Vamos con la Fase 5 del plan: etapas con fecha que cambian solas, ajuste semanal según la evolución del peso, recomendaciones de comidas según lo que falta del día y sugerencias básicas de entrenamiento.
