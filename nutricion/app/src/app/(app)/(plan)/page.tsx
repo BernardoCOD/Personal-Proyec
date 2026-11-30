@@ -1,13 +1,9 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { AnilloCalorias, BarraMacro, fmt, NOMBRE_OBJETIVO, Vacio } from '@/componentes/ui'
-import { datosRegistrados } from '@/lib/datos'
-import { esFechaValida, fechaLarga, horaEnZona, rangoDelDia } from '@/lib/fechas'
-import { Llama } from '@/componentes/racha'
-import { SemanaTira } from '@/componentes/semana'
-import { cargarProgreso } from '@/lib/progreso'
-import { REGLAS } from '@/lib/racha'
-import { eliminarActividad, eliminarItem } from './acciones'
+import { AnilloCalorias, BarraMacro, fmt, Vacio } from '@/componentes/ui'
+import { datosRegistrados, sesion } from '@/lib/datos'
+import { esFechaValida, fechaEnZona, horaEnZona, rangoDelDia, ZONA_POR_DEFECTO } from '@/lib/fechas'
+import { eliminarActividad, eliminarItem } from '../acciones'
 
 export default function PaginaHoy({ searchParams }: PageProps<'/'>) {
   return (
@@ -40,21 +36,27 @@ const SECCIONES = [
 ] as const
 
 async function Panel({ searchParams }: { searchParams: PageProps<'/'>['searchParams'] }) {
-  const { supabase, perfil, objetivo, zona, hoy } = await datosRegistrados()
-  const sp = await searchParams
-  const fecha = esFechaValida(sp.fecha) ? sp.fecha : hoy
-  const { desde, hasta } = rangoDelDia(fecha, zona)
-
-  const [comidasR, actividadesR, pesoR, progreso] = await Promise.all([
-    supabase.from('comidas')
+  // La sesión se verifica localmente; luego perfil/objetivo y los datos del día
+  // se piden a la vez (antes iban uno detrás del otro).
+  const [{ supabase }, sp] = await Promise.all([sesion(), searchParams])
+  const hoyLima = fechaEnZona(new Date(), ZONA_POR_DEFECTO)
+  const fechaPedida = esFechaValida(sp.fecha) && sp.fecha <= hoyLima ? sp.fecha : hoyLima
+  const cargarDia = (fecha: string, zona: string) => {
+    const { desde, hasta } = rangoDelDia(fecha, zona)
+    return Promise.all([
+      supabase.from('comidas')
       .select('id, fecha_hora, tipo, notas, comida_items(id, nombre_alimento, cantidad, unidad, gramos, calorias, proteina_g, carbohidratos_g, grasa_g)')
       .gte('fecha_hora', desde).lt('fecha_hora', hasta)
       .order('fecha_hora').order('created_at', { referencedTable: 'comida_items' }),
-    supabase.from('actividades').select('id, fecha_hora, tipo, duracion_min, intensidad, calorias_estimadas')
-      .gte('fecha_hora', desde).lt('fecha_hora', hasta).order('fecha_hora'),
-    supabase.from('mediciones_peso').select('peso_kg').eq('fecha', fecha).maybeSingle(),
-    cargarProgreso(supabase, hoy, 1),
-  ])
+      supabase.from('actividades').select('id, fecha_hora, tipo, duracion_min, intensidad, calorias_estimadas')
+        .gte('fecha_hora', desde).lt('fecha_hora', hasta).order('fecha_hora'),
+      supabase.from('mediciones_peso').select('peso_kg').eq('fecha', fecha).maybeSingle(),
+    ])
+  }
+  const [{ objetivo, zona, hoy }, dia] = await Promise.all([datosRegistrados(), cargarDia(fechaPedida, ZONA_POR_DEFECTO)])
+  // Casi siempre la zona es Lima; si el perfil usa otra, se vuelve a pedir con la correcta.
+  const fecha = esFechaValida(sp.fecha) && sp.fecha <= hoy ? sp.fecha : hoy
+  const [comidasR, actividadesR, pesoR] = zona === ZONA_POR_DEFECTO && fecha === fechaPedida ? dia : await cargarDia(fecha, zona)
   if (comidasR.error) throw new Error(comidasR.error.message)
   const comidas = (comidasR.data ?? []) as Comida[]
   const actividades = (actividadesR.data ?? []) as Actividad[]
@@ -77,40 +79,9 @@ async function Panel({ searchParams }: { searchParams: PageProps<'/'>['searchPar
     total.grasas += Number(i.grasa_g)
   }
   const quemadas = actividades.reduce((s, a) => s + (a.calorias_estimadas ?? 0), 0)
-  const esHoy = fecha === hoy
 
   return (
     <div className="space-y-4">
-      <header className="flex items-center justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-bold">{esHoy ? 'Hoy' : <span className="first-letter:uppercase">{fechaLarga(fecha).split(' ')[0]}</span>}</h1>
-          <p className="text-xs text-suave first-letter:uppercase">
-            {esHoy ? fechaLarga(fecha) : fechaLarga(fecha).split(' ').slice(1).join(' ')} · {NOMBRE_OBJETIVO[objetivo.tipo]}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="flex items-center gap-0.5 text-sm font-bold tabular-nums" title={`${progreso.registro.actual} días seguidos registrando`}>
-            <Llama tipo="registro" apagada={progreso.registro.actual === 0} className="h-6 w-6" />{progreso.registro.actual}
-          </span>
-          <span className="flex items-center gap-0.5 text-sm font-bold tabular-nums" title={`${progreso.cumplimiento.actual} días seguidos cumpliendo tus metas`}>
-            <Llama tipo="cumplimiento" apagada={progreso.cumplimiento.actual === 0} className="h-6 w-6" />{progreso.cumplimiento.actual}
-          </span>
-          <Link href="/perfil" aria-label="Mi perfil"
-            className="ml-1 grid h-10 w-10 place-items-center rounded-full bg-secundario text-base font-bold text-white">
-            {(perfil.nombre ?? '?').trim().charAt(0).toUpperCase()}
-          </Link>
-        </div>
-      </header>
-
-      <SemanaTira fecha={fecha} hoy={hoy} estados={progreso.estados} />
-
-      {esHoy && !progreso.registro.hoyCuenta && (
-        <p className="rounded-xl bg-acento-suave px-3 py-2 text-center text-sm text-acento">
-          Registra al menos {REGLAS.seccionesMinimas} comidas hoy para {progreso.registro.actual > 0 ? 'mantener tu racha' : 'empezar una racha'} 🔥
-        </p>
-      )}
-      {!esHoy && <Link href="/" className="block text-center text-sm font-medium text-acento">Volver a hoy</Link>}
-
       <section className="tarjeta">
         <div className="flex items-center gap-4">
           <AnilloCalorias consumidas={total.calorias} meta={objetivo.meta_calorias} />
@@ -237,9 +208,8 @@ function BotonBorrar({ accion, id, etiqueta }: { accion: (f: FormData) => Promis
 
 function Esqueleto() {
   return (
-    <div className="animate-pulse space-y-4" aria-busy>
-      <div className="mx-auto h-6 w-48 rounded bg-borde" />
-      <div className="h-64 rounded-2xl bg-borde/60" />
+    <div className="animate-pulse space-y-4" aria-busy aria-label="Cargando el día">
+      <div className="h-[244px] rounded-2xl bg-borde/60" />
       {[0, 1, 2, 3].map((i) => <div key={i} className="h-20 rounded-2xl bg-borde/60" />)}
     </div>
   )
