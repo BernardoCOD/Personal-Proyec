@@ -85,6 +85,10 @@ body {
   .boton-secundario {
     @apply inline-flex items-center justify-center gap-2 rounded-xl border border-borde bg-superficie px-4 py-2.5 font-medium text-texto transition active:scale-[0.98] disabled:opacity-50;
   }
+  .juego {
+    font-family: var(--font-juego), ui-monospace, monospace;
+    letter-spacing: 0.02em;
+  }
   .chip {
     @apply rounded-full border border-borde px-3 py-1.5 text-sm text-suave transition;
   }

@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from 'next'
-import { Geist } from 'next/font/google'
+import { Geist, Silkscreen } from 'next/font/google'
 import { RegistrarServiceWorker } from '@/componentes/registrar-sw'
 import './globals.css'
 
 const geist = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
+// Fuente pixel para la sección de hábitos (estilo videojuego).
+const juego = Silkscreen({ variable: '--font-juego', subsets: ['latin'], weight: ['400', '700'] })
 
 export const metadata: Metadata = {
   title: { default: 'Nutri', template: '%s · Nutri' },
@@ -25,7 +27,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="es" className={`${geist.variable} h-full antialiased`}>
+    <html lang="es" className={`${geist.variable} ${juego.variable} h-full antialiased`}>
       <body className="min-h-full">
         {children}
         <RegistrarServiceWorker />
